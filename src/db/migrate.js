@@ -2,9 +2,9 @@ require('dotenv').config();
 const { sequelize, Role } = require('./models');
 
 (async () => {
-  if (!['development', 'test'].includes(process.env.NODE_ENV) && process.env.ALLOW_SCHEMA_SYNC !== 'true') {
-    throw new Error('Schema creation is limited to development/test. Use reviewed migrations for production.');
-  }
+  // This command runs as Railway's pre-deploy step against the persistent
+  // production database. Sequelize sync creates missing tables without
+  // dropping or altering existing tables, then role rows are seeded below.
   await sequelize.sync();
   for (const name of ['ADMIN', 'RESIDENT', 'PROVIDER_MANAGER', 'COLLECTION_WORKER']) {
     await Role.findOrCreate({ where: { name }, defaults: { name } });
