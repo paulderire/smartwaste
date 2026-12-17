@@ -9,7 +9,9 @@ if (dialect === 'sqlite') fs.mkdirSync(path.dirname(storage), { recursive: true 
 
 const sequelize = dialect === 'sqlite'
   ? new Sequelize({ dialect, storage, logging: false })
-  : new Sequelize(process.env.DB_DATABASE, process.env.DB_USERNAME, process.env.DB_PASSWORD, {
+  : dialect === 'postgres' && process.env.DATABASE_URL
+    ? new Sequelize(process.env.DATABASE_URL, { dialect, logging: false, pool: { max: 10, min: 0, acquire: 30000, idle: 10000 } })
+    : new Sequelize(process.env.DB_DATABASE, process.env.DB_USERNAME, process.env.DB_PASSWORD, {
       dialect, host: process.env.DB_HOST || '127.0.0.1', port: Number(process.env.DB_PORT || 3306),
       logging: false, pool: { max: 10, min: 0, acquire: 30000, idle: 10000 },
     });

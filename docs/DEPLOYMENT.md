@@ -1,10 +1,10 @@
 # Deployment
 
-The API is a Node.js 20+ Express service. Deploy it to a Node-compatible host and provision MySQL 8. Keep runtime secrets in the host's secret manager.
+The API is a Node.js 20+ Express service. The Railway project uses its existing PostgreSQL service. Keep runtime secrets in Railway variables.
 
 ## Configuration
 
-Set `NODE_ENV=production`, `PORT` to the host-provided port, `DB_DIALECT=mysql`, and `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD`. Generate a unique `JWT_SECRET` with at least 32 random characters. Configure `CORS_ORIGIN` for approved client origins. Keep `ALLOW_SCHEMA_SYNC` disabled and never run the demo seeder in production.
+Set `NODE_ENV=production`, `DB_DIALECT=postgres`, `DATABASE_URL=${{Postgres.DATABASE_URL}}`, and a unique `JWT_SECRET` with at least 32 random characters. Railway supplies `PORT`. Configure `CORS_ORIGIN` only for an approved client origin. The Railway pre-deploy command runs `npm run migrate`; `ALLOW_SCHEMA_SYNC=true` is required for this initial `sequelize.sync()` setup. Never run the demo seeder in production.
 
 ## Build and run
 
@@ -13,7 +13,7 @@ npm ci --omit=dev
 npm start
 ```
 
-Apply a reviewed production database migration before starting the service. `npm run migrate` creates missing Sequelize tables in development and test only; it is not a production schema migration tool. A migration history and reviewed production migration process must be established before a production launch.
+`railway.json` defines the start command, `/up` health check, and pre-deploy schema setup. `sequelize.sync()` creates missing tables but does not update existing ones. Add versioned migrations before changing production schema.
 
 ## Smoke checks
 

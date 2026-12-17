@@ -6,7 +6,7 @@ Node.js REST API for coordinating household waste collection in Kigali. This is 
 
 - Node.js 20 or later and Express
 - Sequelize ORM
-- SQLite for local development; MySQL 8 for hosted deployments
+- SQLite for local development; PostgreSQL for Railway deployments
 - JWT bearer authentication and bcrypt password hashing
 - OpenAPI 3.1 with Swagger UI
 - Postman collection and Node's built-in test runner
@@ -54,7 +54,7 @@ The collection covers authentication, users, households, providers, service area
 
 ## Database and configuration
 
-SQLite is the default local database at `database/swcms.sqlite`. To use MySQL, set `DB_DIALECT=mysql` and configure `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `.env`. `npm run migrate` creates missing tables in development/test; use reviewed migrations for a production schema evolution process.
+SQLite is the default local database at `database/swcms.sqlite`. Railway uses its PostgreSQL service through `DB_DIALECT=postgres` and a `DATABASE_URL` service reference. MySQL remains supported through `DB_DIALECT=mysql` and the `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` settings. The Railway configuration runs `npm run migrate` before deployment; `sequelize.sync()` creates missing tables but does not alter existing tables, so use reviewed migrations for future production schema changes.
 
 ## Deployment and assessment
 
