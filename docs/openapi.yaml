@@ -1,0 +1,546 @@
+openapi: 3.1.0
+info:
+  title: Smart Waste Collection Management System API
+  version: 1.0.0
+  description: Versioned API for the Kigali household waste collection pilot.
+servers:
+  - url: http://127.0.0.1:8000/api/v1
+tags:
+  - { name: Authentication }
+  - { name: Users }
+  - { name: Households }
+  - { name: Providers }
+  - { name: Service areas }
+  - { name: Teams }
+  - { name: Schedules }
+  - { name: Collection requests }
+  - { name: Collections }
+  - { name: Complaints }
+  - { name: Reports }
+paths:
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a resident account
+      description: Public registration always assigns RESIDENT. Elevated roles cannot be requested.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, password_confirmation]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                phone: { type: [string, 'null'] }
+                password: { type: string, minLength: 12 }
+                password_confirmation: { type: string }
+      responses:
+        '201': { description: Resident created and bearer token issued }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { description: Token and user profile }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      security: [{ bearerAuth: [] }]
+      summary: Revoke current access token
+      responses:
+        '200': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/me:
+    get:
+      tags: [Authentication]
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve current profile
+      responses:
+        '200': { description: Profile }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/password:
+    put:
+      tags: [Authentication]
+      security: [{ bearerAuth: [] }]
+      summary: Change password
+      responses:
+        '200': { description: Password changed; active tokens revoked }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /users:
+    get:
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      summary: List users (ADMIN)
+      parameters: [{ $ref: '#/components/parameters/Page' }]
+      responses:
+        '200': { $ref: '#/components/responses/Paginated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      summary: Create an operational or resident account (ADMIN; no public admin assignment)
+      responses:
+        '201': { description: User created }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /users/{id}:
+    get:
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve user (ADMIN)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      summary: Update user (ADMIN)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+    delete:
+      tags: [Users]
+      security: [{ bearerAuth: [] }]
+      summary: Delete user (ADMIN)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Deleted }
+  /households:
+    get:
+      tags: [Households]
+      security: [{ bearerAuth: [] }]
+      summary: List authorized households
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Search' }]
+      responses:
+        '200': { $ref: '#/components/responses/Paginated' }
+    post:
+      tags: [Households]
+      security: [{ bearerAuth: [] }]
+      summary: Register a household for the current resident
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service_area_id, name, reference, physical_address]
+              properties:
+                service_area_id: { type: integer }
+                name: { type: string }
+                reference: { type: string }
+                physical_address: { type: string }
+      responses:
+        '201': { description: Household registered }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /households/{id}:
+    get:
+      tags: [Households]
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve authorized household
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Households]
+      security: [{ bearerAuth: [] }]
+      summary: Update authorized household
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+    delete:
+      tags: [Households]
+      security: [{ bearerAuth: [] }]
+      summary: Delete authorized household
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { description: Deleted }
+  /providers:
+    get:
+      tags: [Providers]
+      security: [{ bearerAuth: [] }]
+      summary: List providers (ADMIN or provider manager)
+      responses:
+        '200': { $ref: '#/components/responses/Paginated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Providers]
+      security: [{ bearerAuth: [] }]
+      summary: Register provider (ADMIN or provider manager)
+      responses:
+        '201': { description: Provider created }
+  /providers/{id}:
+    get:
+      tags: [Providers]
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve provider
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+    put:
+      tags: [Providers]
+      security: [{ bearerAuth: [] }]
+      summary: Update provider
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+    delete:
+      tags: [Providers]
+      security: [{ bearerAuth: [] }]
+      summary: Delete provider
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '204': { description: Deleted } }
+  /service-areas:
+    get:
+      tags: [Service areas]
+      security: [{ bearerAuth: [] }]
+      summary: List service areas
+      responses: { '200': { $ref: '#/components/responses/Paginated' } }
+    post:
+      tags: [Service areas]
+      security: [{ bearerAuth: [] }]
+      summary: Create service area and assign providers (ADMIN or provider manager)
+      responses: { '201': { description: Service area created }, '409': { description: Provider assignment conflict } }
+  /service-areas/{id}:
+    get:
+      tags: [Service areas]
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve service area
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+    put:
+      tags: [Service areas]
+      security: [{ bearerAuth: [] }]
+      summary: Update service area
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' }, '409': { description: Provider assignment conflict } }
+    delete:
+      tags: [Service areas]
+      security: [{ bearerAuth: [] }]
+      summary: Delete service area
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '204': { description: Deleted } }
+  /teams:
+    get:
+      tags: [Teams]
+      security: [{ bearerAuth: [] }]
+      summary: List provider teams or worker assigned teams
+      responses: { '200': { $ref: '#/components/responses/Paginated' } }
+    post:
+      tags: [Teams]
+      security: [{ bearerAuth: [] }]
+      summary: Create team and assign workers (ADMIN or provider manager)
+      responses: { '201': { description: Team created } }
+  /teams/{id}:
+    get:
+      tags: [Teams]
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve authorized team
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+    put:
+      tags: [Teams]
+      security: [{ bearerAuth: [] }]
+      summary: Update team
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+    delete:
+      tags: [Teams]
+      security: [{ bearerAuth: [] }]
+      summary: Delete team
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '204': { description: Deleted } }
+  /schedules:
+    get:
+      tags: [Schedules]
+      security: [{ bearerAuth: [] }]
+      summary: List provider schedules
+      responses: { '200': { $ref: '#/components/responses/Paginated' } }
+    post:
+      tags: [Schedules]
+      security: [{ bearerAuth: [] }]
+      summary: Create schedule (ADMIN or provider manager)
+      responses: { '201': { description: Schedule created }, '409': { description: Team has a conflicting schedule } }
+  /schedules/{id}:
+    get:
+      tags: [Schedules]
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve authorized schedule
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+    put:
+      tags: [Schedules]
+      security: [{ bearerAuth: [] }]
+      summary: Update schedule
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+    delete:
+      tags: [Schedules]
+      security: [{ bearerAuth: [] }]
+      summary: Delete schedule
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '204': { description: Deleted } }
+  /collection-requests:
+    get:
+      tags: [Collection requests]
+      security: [{ bearerAuth: [] }]
+      summary: List resident-owned or provider-scoped requests
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Search' }, { name: status, in: query, schema: { type: string } }]
+      responses: { '200': { $ref: '#/components/responses/Paginated' } }
+    post:
+      tags: [Collection requests]
+      security: [{ bearerAuth: [] }]
+      summary: Submit request for own household
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [household_id, preferred_collection_date, waste_category]
+              properties:
+                household_id: { type: integer }
+                preferred_collection_date: { type: string, format: date }
+                waste_category: { type: string, enum: [GENERAL, RECYCLABLE, ORGANIC, HAZARDOUS, BULKY, OTHER] }
+                description: { type: string }
+                estimated_volume: { type: number }
+                special_instructions: { type: string }
+      responses: { '201': { description: Request submitted }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /collection-requests/{id}:
+    get:
+      tags: [Collection requests]
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve authorized request
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' }, '404': { $ref: '#/components/responses/NotFound' } }
+    put:
+      tags: [Collection requests]
+      security: [{ bearerAuth: [] }]
+      summary: Edit own submitted request
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' }, '403': { $ref: '#/components/responses/Forbidden' } }
+    delete:
+      tags: [Collection requests]
+      security: [{ bearerAuth: [] }]
+      summary: Delete own submitted request
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '204': { description: Deleted } }
+  /collection-requests/{id}/status:
+    patch:
+      tags: [Collection requests]
+      security: [{ bearerAuth: [] }]
+      summary: Advance or cancel request through an allowed transition (ADMIN/provider manager)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [APPROVED, REJECTED, CANCELLED] }
+      responses: { '200': { $ref: '#/components/responses/Success' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /collection-requests/{id}/assign:
+    post:
+      tags: [Collection requests]
+      security: [{ bearerAuth: [] }]
+      summary: Assign request to same-provider team and optional schedule
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [collection_team_id]
+              properties:
+                collection_team_id: { type: integer }
+                schedule_id: { type: [integer, 'null'] }
+      responses: { '200': { $ref: '#/components/responses/Success' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /collections:
+    get:
+      tags: [Collections]
+      security: [{ bearerAuth: [] }]
+      summary: List authorized collection records
+      responses: { '200': { $ref: '#/components/responses/Paginated' } }
+    post:
+      tags: [Collections]
+      security: [{ bearerAuth: [] }]
+      summary: Create record for an assigned request (ADMIN or provider manager)
+      responses: { '201': { description: Collection record created } }
+  /collections/{id}:
+    get:
+      tags: [Collections]
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve authorized collection record
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+  /collections/{id}/status:
+    patch:
+      tags: [Collections]
+      security: [{ bearerAuth: [] }]
+      summary: Update assigned worker collection progress
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [IN_PROGRESS, COMPLETED, MISSED] }
+                notes: { type: string }
+                completion_remarks: { type: string }
+      responses: { '200': { $ref: '#/components/responses/Success' }, '403': { $ref: '#/components/responses/Forbidden' }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /complaints:
+    get:
+      tags: [Complaints]
+      security: [{ bearerAuth: [] }]
+      summary: List resident-owned or provider-scoped complaints
+      responses: { '200': { $ref: '#/components/responses/Paginated' } }
+    post:
+      tags: [Complaints]
+      security: [{ bearerAuth: [] }]
+      summary: Submit complaint for own household
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [household_id, category, description]
+              properties:
+                household_id: { type: integer }
+                collection_request_id: { type: [integer, 'null'] }
+                category: { type: string, enum: [MISSED_COLLECTION, DELAYED_COLLECTION, INCOMPLETE_COLLECTION, OTHER] }
+                description: { type: string }
+      responses: { '201': { description: Complaint filed }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /complaints/{id}:
+    get:
+      tags: [Complaints]
+      security: [{ bearerAuth: [] }]
+      summary: Retrieve authorized complaint
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+  /complaints/{id}/status:
+    patch:
+      tags: [Complaints]
+      security: [{ bearerAuth: [] }]
+      summary: Update complaint status (ADMIN/provider manager)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+  /complaints/{id}/resolve:
+    post:
+      tags: [Complaints]
+      security: [{ bearerAuth: [] }]
+      summary: Resolve complaint (ADMIN/provider manager)
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution_notes]
+              properties:
+                resolution_notes: { type: string }
+      responses: { '200': { $ref: '#/components/responses/Success' }, '422': { $ref: '#/components/responses/ValidationError' } }
+  /reports/dashboard:
+    get:
+      tags: [Reports]
+      security: [{ bearerAuth: [] }]
+      summary: Get role-scoped operational dashboard
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+  /reports/collections:
+    get:
+      tags: [Reports]
+      security: [{ bearerAuth: [] }]
+      summary: Collection activity counts by day and status
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+  /reports/providers:
+    get:
+      tags: [Reports]
+      security: [{ bearerAuth: [] }]
+      summary: Provider performance report (ADMIN)
+      responses: { '200': { $ref: '#/components/responses/Success' }, '403': { $ref: '#/components/responses/Forbidden' } }
+  /reports/complaints:
+    get:
+      tags: [Reports]
+      security: [{ bearerAuth: [] }]
+      summary: Complaints grouped by provider and status
+      responses: { '200': { $ref: '#/components/responses/Success' } }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum token
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1 }
+    Search:
+      name: search
+      in: query
+      schema: { type: string }
+  responses:
+    Success:
+      description: Successful operation
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean, const: true }
+              message: { type: string }
+              data: {}
+    Paginated:
+      description: Paginated resources
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean }
+              message: { type: string }
+              data: { type: array, items: {} }
+              meta: { type: object }
+    Unauthorized:
+      description: Missing or invalid bearer token
+    Forbidden:
+      description: Authenticated role or resource scope is not allowed
+    NotFound:
+      description: Resource not found or outside caller's access scope
+    ValidationError:
+      description: Input validation failed
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean, const: false }
+              message: { type: string }
+              errors: { type: object }

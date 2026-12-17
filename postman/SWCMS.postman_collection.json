@@ -1,0 +1,117 @@
+{
+  "info": {
+    "name": "Smart Waste Collection Management System",
+    "description": "SWCMS API v1. Log in with seeded local accounts after php artisan migrate --seed. The token is saved automatically. Select the local environment before running requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000/api/v1" },
+    { "key": "token", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{demo_password}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{base_url}}/auth/login",
+            "description": "200 success; 422 invalid credentials."
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Login returns 200', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "if (body.data && body.data.token) pm.environment.set('token', body.data.token);",
+            "if (body.data && body.data.user) pm.environment.set('user_id', body.data.user.id);"
+          ] } }]
+        },
+        { "name": "Register resident", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Demo Resident\",\n  \"email\": \"new.resident@example.rw\",\n  \"phone\": \"+250788000303\",\n  \"password\": \"ChangeMe!2026\",\n  \"password_confirmation\": \"ChangeMe!2026\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/auth/register", "description": "201 resident created, token returned. Public registration cannot choose a role." } },
+        { "name": "Current profile", "request": { "method": "GET", "url": "{{base_url}}/auth/me" } },
+        { "name": "Logout", "request": { "method": "POST", "url": "{{base_url}}/auth/logout" } },
+        { "name": "Unauthorized check (clear token first)", "request": { "method": "GET", "auth": { "type": "noauth" }, "url": "{{base_url}}/auth/me", "description": "Expect 401." } }
+      ]
+    },
+    {
+      "name": "User Management",
+      "item": [
+        { "name": "List users (ADMIN)", "request": { "method": "GET", "url": "{{base_url}}/users?per_page=15" } },
+        { "name": "Create provider manager (ADMIN)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"New Manager\",\n  \"email\": \"new.manager@example.rw\",\n  \"password\": \"ChangeMe!2026\",\n  \"role\": \"PROVIDER_MANAGER\",\n  \"provider_id\": {{provider_id}}\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/users" } }
+      ]
+    },
+    {
+      "name": "Household Management",
+      "item": [
+        { "name": "List households", "request": { "method": "GET", "url": "{{base_url}}/households?per_page=15" } },
+        { "name": "Create household", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"service_area_id\": {{service_area_id}},\n  \"name\": \"Demo Household\",\n  \"reference\": \"HH-POSTMAN-001\",\n  \"physical_address\": \"Kimironko, Gasabo, Kigali\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/households", "description": "Save data.id as household_id for subsequent calls." }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) pm.environment.set('household_id', pm.response.json().data.id);"] } }] }
+      ]
+    },
+    {
+      "name": "Provider Management",
+      "item": [
+        { "name": "List providers", "request": { "method": "GET", "url": "{{base_url}}/providers" } },
+        { "name": "Create provider", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"New Kigali Collector\",\n  \"registration_number\": \"DEMO-NEW-100\",\n  \"contact_person\": \"Demo Contact\",\n  \"phone\": \"+250788000404\",\n  \"email\": \"new@collector.local\",\n  \"service_area_ids\": [{{service_area_id}}]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/providers" } }
+      ]
+    },
+    {
+      "name": "Service Area Management",
+      "item": [
+        { "name": "List service areas", "request": { "method": "GET", "url": "{{base_url}}/service-areas" } },
+        { "name": "Create service area", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"province\": \"Kigali City\",\n  \"district\": \"Gasabo\",\n  \"sector\": \"Kimironko\",\n  \"cell\": \"Bibare\",\n  \"provider_ids\": [{{provider_id}}]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/service-areas" } }
+      ]
+    },
+    {
+      "name": "Team Management",
+      "item": [
+        { "name": "List teams", "request": { "method": "GET", "url": "{{base_url}}/teams" } },
+        { "name": "Create team", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Team\",\n  \"code\": \"POST-01\",\n  \"member_ids\": [{{user_id}}]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/teams" } }
+      ]
+    },
+    {
+      "name": "Collection Scheduling",
+      "item": [
+        { "name": "List schedules", "request": { "method": "GET", "url": "{{base_url}}/schedules" } },
+        { "name": "Create schedule", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"service_area_id\": {{service_area_id}},\n  \"collection_team_id\": {{team_id}},\n  \"collection_date\": \"2030-01-15\",\n  \"planned_time\": \"09:00\",\n  \"frequency\": \"WEEKLY\",\n  \"instructions\": \"Demo schedule\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/schedules" } }
+      ]
+    },
+    {
+      "name": "Collection Requests",
+      "item": [
+        { "name": "List requests", "request": { "method": "GET", "url": "{{base_url}}/collection-requests?per_page=15" } },
+        { "name": "Submit request", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"household_id\": {{household_id}},\n  \"preferred_collection_date\": \"2030-01-15\",\n  \"waste_category\": \"GENERAL\",\n  \"description\": \"Regular household pickup\",\n  \"estimated_volume\": 2.5\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/collection-requests" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) pm.environment.set('request_id', pm.response.json().data.id);"] } }] },
+        { "name": "Assign request", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"collection_team_id\": {{team_id}},\n  \"schedule_id\": {{schedule_id}}\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/collection-requests/{{request_id}}/assign" } },
+        { "name": "Request detail", "request": { "method": "GET", "url": "{{base_url}}/collection-requests/{{request_id}}" } }
+      ]
+    },
+    {
+      "name": "Collection Tracking",
+      "item": [
+        { "name": "List collections", "request": { "method": "GET", "url": "{{base_url}}/collections" } },
+        { "name": "Update collection status", "request": { "method": "PATCH", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"COMPLETED\",\n  \"completion_remarks\": \"Collected household waste\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/collections/{{collection_id}}/status" } }
+      ]
+    },
+    {
+      "name": "Complaints",
+      "item": [
+        { "name": "List complaints", "request": { "method": "GET", "url": "{{base_url}}/complaints" } },
+        { "name": "Submit missed collection complaint", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"household_id\": {{household_id}},\n  \"collection_request_id\": {{request_id}},\n  \"category\": \"MISSED_COLLECTION\",\n  \"description\": \"The scheduled collection was missed.\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/complaints" }, "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) pm.environment.set('complaint_id', pm.response.json().data.id);"] } }] },
+        { "name": "Resolve complaint", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"resolution_notes\": \"The provider has reviewed the missed pickup and arranged a follow-up.\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{base_url}}/complaints/{{complaint_id}}/resolve" } }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        { "name": "Dashboard", "request": { "method": "GET", "url": "{{base_url}}/reports/dashboard" } },
+        { "name": "Collection report", "request": { "method": "GET", "url": "{{base_url}}/reports/collections?from=2030-01-01&to=2030-12-31" } },
+        { "name": "Provider report (ADMIN)", "request": { "method": "GET", "url": "{{base_url}}/reports/providers" } },
+        { "name": "Complaint report", "request": { "method": "GET", "url": "{{base_url}}/reports/complaints" } }
+      ]
+    }
+  ]
+}
