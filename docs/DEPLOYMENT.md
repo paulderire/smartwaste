@@ -1,15 +1,20 @@
 # Deployment
 
-## Build and deploy
+The API is a Node.js 20+ Express service. Deploy it to a Node-compatible host and provision MySQL 8. Keep runtime secrets in the host's secret manager.
 
-Use a PHP 8.2+ Laravel-compatible host such as Railway or an equivalent managed service. Provision MySQL 8 and configure the application environment through the host's secret manager:
+## Configuration
 
-- `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, a generated `APP_KEY`
-- `DB_CONNECTION=mysql`, database host/port/name/user/password
-- `LOG_LEVEL=warning`, a durable cache/session store as required by the host
+Set `NODE_ENV=production`, `PORT` to the host-provided port, `DB_DIALECT=mysql`, and `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD`. Generate a unique `JWT_SECRET` with at least 32 random characters. Configure `CORS_ORIGIN` for approved client origins. Keep `ALLOW_SCHEMA_SYNC` disabled and never run the demo seeder in production.
 
-Build command: `composer install --no-dev --optimize-autoloader`. Release/migration command: `php artisan migrate --force`. Start command: `php artisan serve --host=0.0.0.0 --port=$PORT` (or use the host's supported PHP web server).
+## Build and run
 
-Seed demo data only in a local environment. Never set the documented demo password on production. Create the first administrator through a controlled, secret-backed deployment process and rotate credentials.
+```sh
+npm ci --omit=dev
+npm start
+```
 
-After deploy, verify `GET /up`, `GET /docs`, login, database read/write, and role restrictions before publishing the base URL. Swagger UI loads its viewer bundle from unpkg; host the Swagger UI assets locally if external CDN use is not acceptable. Do not publish a URL until it is configured and checked.
+Apply a reviewed production database migration before starting the service. `npm run migrate` creates missing Sequelize tables in development and test only; it is not a production schema migration tool. A migration history and reviewed production migration process must be established before a production launch.
+
+## Smoke checks
+
+After deployment, verify `GET /up`, `GET /docs`, login, database reads and writes, and role/ownership restrictions. Set the OpenAPI server URL to the verified public base URL only after these checks pass. No public URL is currently configured or claimed.

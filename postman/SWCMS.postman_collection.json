@@ -1,11 +1,11 @@
 {
   "info": {
     "name": "Smart Waste Collection Management System",
-    "description": "SWCMS API v1. Log in with seeded local accounts after php artisan migrate --seed. The token is saved automatically. Select the local environment before running requests.",
+    "description": "SWCMS API v1. Run npm run setup, then log in with a seeded local account. The bearer token is saved automatically. Select the local environment before running requests.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "base_url", "value": "http://127.0.0.1:8000/api/v1" },
+    { "key": "base_url", "value": "http://127.0.0.1:3000/api/v1" },
     { "key": "token", "value": "" }
   ],
   "auth": {

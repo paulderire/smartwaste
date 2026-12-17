@@ -1,41 +1,43 @@
-# API Guide
+# API guide
 
-API base path: `/api/v1`. Responses use `success`, `message`, and `data`; paginated responses also include `meta`. Validation errors return HTTP 422 with an `errors` object. Private endpoints require `Authorization: Bearer <token>`.
+Base path: `/api/v1`. Requests and responses use JSON. Successful responses use `{ "success": true, "message": "...", "data": ... }`; paginated list responses include `meta`. Validation failures use HTTP 422 and an `errors` object. Private endpoints require `Authorization: Bearer <JWT>`.
 
-## Endpoint groups
+Interactive documentation is available at `/docs`; the specification is served at `/docs/openapi.yaml`.
 
-| Group | Routes | Access |
+## Endpoints and access
+
+| Group | Endpoints | Access |
 |---|---|---|
-| Authentication | `POST auth/register`, `POST auth/login`, `POST auth/logout`, `GET auth/me`, `PUT auth/password` | Register/login public; remaining authenticated |
+| Authentication | `POST auth/register`, `POST auth/login`, `POST auth/logout`, `GET auth/me`, `PUT auth/password` | Register/login public; logout/profile/password require a token. Public registration always creates a resident. |
 | Users | `GET/POST users`, `GET/PUT/DELETE users/{id}` | ADMIN |
-| Households | `GET/POST households`, `GET/PUT/DELETE households/{id}` | ADMIN, resident ownership, provider coverage |
-| Providers | `GET/POST providers`, `GET/PUT/DELETE providers/{id}` | ADMIN or provider manager (provider scoped) |
-| Service areas | `GET/POST service-areas`, `GET/PUT/DELETE service-areas/{id}` | ADMIN or provider manager |
-| Teams | `GET/POST teams`, `GET/PUT/DELETE teams/{id}` | ADMIN, provider manager, assigned worker |
-| Schedules | `GET/POST schedules`, `GET/PUT/DELETE schedules/{id}` | Authenticated; residents see their household areas, workers their team, managers their provider; admin writes |
-| Requests | `GET/POST collection-requests`, `GET/PUT/DELETE collection-requests/{id}`, `PATCH collection-requests/{id}/status`, `POST collection-requests/{id}/assign` | Resident-owned, provider-scoped; state changes by manager/admin |
-| Collections | `GET/POST collections`, `GET collections/{id}`, `PATCH collections/{id}/status` | Worker assigned records; provider scope |
-| Complaints | `GET/POST complaints`, `GET complaints/{id}`, `PATCH complaints/{id}/status`, `POST complaints/{id}/resolve` | Resident-owned or provider scoped |
-| Reports | `GET reports/dashboard`, `GET reports/collections`, `GET reports/providers`, `GET reports/complaints` | Authenticated; provider and resident scoped |
+| Households | `GET/POST households`, `GET/PUT/DELETE households/{id}` | ADMIN, resident ownership, provider coverage for reads; resident can create and edit only their own record. |
+| Providers | `GET/POST providers`, `GET/PUT/DELETE providers/{id}` | ADMIN |
+| Service areas | `GET/POST service-areas`, `GET/PUT/DELETE service-areas/{id}` | ADMIN |
+| Teams | `GET/POST teams`, `GET/PUT/DELETE teams/{id}` | ADMIN or provider manager; reads are limited to the manager's provider. |
+| Schedules | `GET/POST schedules`, `GET/PUT/DELETE schedules/{id}` | Reads are scoped to provider, worker team, or resident household area; ADMIN/provider manager manage schedules. |
+| Requests | `GET/POST collection-requests`, `GET/PUT/DELETE collection-requests/{id}`, `PATCH collection-requests/{id}/status`, `POST collection-requests/{id}/assign` | Resident-owned or provider-scoped; managers/admin assign and change operational status. |
+| Collections | `GET/POST collections`, `GET collections/{id}`, `PATCH collections/{id}/status` | Reads scoped to resident, assigned worker, or provider; managers/admin create records; assigned workers/admin update status. |
+| Complaints | `GET/POST complaints`, `GET complaints/{id}`, `PATCH complaints/{id}/status`, `POST complaints/{id}/resolve` | Resident-owned or provider-scoped; provider manager/admin update and resolve. |
+| Reports | `GET reports/dashboard`, `GET reports/collections`, `GET reports/providers`, `GET reports/complaints` | Authenticated; reports apply role and provider scoping. Provider report is ADMIN/provider manager only. |
 
-## Demonstration workflow
+All resource bodies use snake_case JSON names, such as `service_area_id`, `preferred_collection_date`, and `collection_team_id`. Query parameters include `page`, `per_page` (maximum 100), `search`, and supported resource filters. Status strings are uppercase.
 
-1. Seed the local database with `php artisan migrate --seed`.
-2. Use the seeded admin, manager, worker, and resident accounts documented in README.
-3. Log in via `POST /api/v1/auth/login`, save `data.token`, and send it as a bearer token.
-4. Create or retrieve a resident household and ensure its service area is assigned to the provider.
-5. Create a team and add a provider worker, then create a schedule.
-6. Resident submits a collection request. Manager assigns it to the team and (optionally) schedule.
-7. Assigned worker progresses its collection record to `IN_PROGRESS`, then `COMPLETED` or `MISSED`.
-8. A resident may submit a complaint for the household. Provider manager advances or resolves it.
-9. Retrieve `/reports/dashboard`.
+## Request state transitions
 
-## State transitions
+- Request: `SUBMITTED → APPROVED → ASSIGNED → SCHEDULED → IN_PROGRESS → COMPLETED`; reject/cancel and missed/recovery states are restricted by the workflow.
+- Collection record: `PENDING → IN_PROGRESS → COMPLETED|MISSED`.
+- Complaint: `SUBMITTED → UNDER_REVIEW → IN_PROGRESS → RESOLVED → CLOSED`, or rejected from review states.
 
-Request: `SUBMITTED → APPROVED → ASSIGNED → SCHEDULED → IN_PROGRESS → COMPLETED`; `REJECTED`, `CANCELLED`, and `MISSED` are constrained terminal or recovery states.
+## Demonstration
 
-Collection: `PENDING → IN_PROGRESS → COMPLETED|MISSED`.
+1. Run `npm run setup`, start with `npm run dev`, and select the local Postman environment.
+2. Log in as administrator and retrieve `/auth/me`.
+3. Create or retrieve a resident and household; confirm the household service area has a provider.
+4. Create a team, add its provider worker, then create a schedule.
+5. Log in as the resident and submit a request.
+6. Log in as provider manager, assign the request to a team/schedule, then use the worker account to update collection status.
+7. Log back in as resident and confirm collection history; use the seeded missed scenario to submit or review a complaint.
+8. Resolve the complaint as provider manager and retrieve dashboard counts.
+9. Demonstrate unauthenticated access, wrong-role access, validation errors, and database-backed retrieval.
 
-Complaint: `SUBMITTED → UNDER_REVIEW → IN_PROGRESS → RESOLVED → CLOSED`, with rejection from early review.
-
-Status timestamps are available through record timestamps; the current schema stores created/updated times on the resource and resolution time on complaints. A detailed per-transition audit table remains a future extension.
+Use the demo accounts and local-only password listed in the README. Reset the local DB with `Remove-Item database/swcms.sqlite` followed by `npm run setup` if you need a clean seeded demonstration.

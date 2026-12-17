@@ -111,4 +111,4 @@ erDiagram
   }
 ```
 
-The diagram reflects application migrations in `database/migrations`. A service area can be linked to multiple providers structurally, while application checks reject assignment conflicts. This preserves explicit administrator correction and future multi-provider support.
+The diagram reflects the Sequelize models in `src/db/models.js`. Local schema creation uses Sequelize `sync`; a reviewed migration history is still needed before production schema changes. A service area can be linked to multiple providers structurally, while the API should reject conflicting assignments.
