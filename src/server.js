@@ -28,6 +28,7 @@ const openapiPath = path.resolve('docs/openapi.yaml');
 const openapi = YAML.parse(fs.readFileSync(openapiPath, 'utf8'));
 app.get('/docs/openapi.yaml', (_req, res) => res.type('text/yaml').send(fs.readFileSync(openapiPath, 'utf8')));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi, { swaggerOptions: { url: '/docs/openapi.yaml' } }));
+app.use(express.static(path.resolve(__dirname, '..', 'public')));
 app.use('/api/v1', apiRoutes);
 app.use((_req, _res, next) => next(new HttpError(404, 'Route not found')));
 app.use((error, _req, res, _next) => {

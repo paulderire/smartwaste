@@ -35,7 +35,7 @@ npm run setup
 npm run dev
 ```
 
-The local API listens on `http://127.0.0.1:3000`. Health check: `/up`. Swagger UI: `/docs`. OpenAPI YAML: `/docs/openapi.yaml`.
+The local API and dashboard are served at `http://127.0.0.1:3000`. The dashboard provides sign-in, resident registration, and role-scoped views for requests, collections, and complaints. Health check: `/up`. Swagger UI: `/docs`. OpenAPI YAML: `/docs/openapi.yaml`.
 
 Seeded local demo accounts share the password `ChangeMe!2026`:
 

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#173f34">
+    <meta name="description" content="Smart Waste Collection Management System dashboard">
+    <title>SWCMS · Collection dashboard</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div id="auth-screen" class="auth-screen">
+      <section class="auth-story" aria-label="About SWCMS">
+        <a class="brand brand-light" href="/" aria-label="SWCMS home">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3.5c-4.5 5.3-8 9.8-8 15a8 8 0 0 0 16 0c0-5.2-3.5-9.7-8-15Z"/><path d="M12.5 20.5c.4 2 1.7 3.1 3.8 3.4"/></svg></span>
+          <span><strong>SWCMS</strong><small>City collection network</small></span>
+        </a>
+        <div class="story-copy">
+          <span class="eyebrow"><span class="live-dot"></span> KIGALI · SERVICE OPERATIONS</span>
+          <h1>Cleaner streets<br>start with <em>good coordination.</em></h1>
+          <p>One place for residents, service teams, and collection providers to keep every pickup moving.</p>
+          <div class="story-route" aria-label="Request to collection workflow">
+            <span class="route-point"><i>01</i><b>Request</b></span><span class="route-line"></span>
+            <span class="route-point"><i>02</i><b>Schedule</b></span><span class="route-line"></span>
+            <span class="route-point"><i>03</i><b>Collect</b></span>
+          </div>
+        </div>
+        <div class="story-foot"><span>Smart Waste Collection Management</span><span>RWANDA · PILOT</span></div>
+      </section>
+
+      <main class="auth-panel">
+        <div class="auth-mobile-brand brand">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3.5c-4.5 5.3-8 9.8-8 15a8 8 0 0 0 16 0c0-5.2-3.5-9.7-8-15Z"/><path d="M12.5 20.5c.4 2 1.7 3.1 3.8 3.4"/></svg></span>
+          <span><strong>SWCMS</strong><small>City collection network</small></span>
+        </div>
+        <div class="auth-card">
+          <div class="auth-heading">
+            <span class="eyebrow" id="auth-eyebrow">WELCOME BACK</span>
+            <h2 id="auth-title">Sign in to your workspace</h2>
+            <p id="auth-subtitle">Use your SWCMS account to view collection activity.</p>
+          </div>
+          <div class="auth-tabs" role="tablist" aria-label="Account access">
+            <button class="auth-tab is-active" id="login-tab" type="button" role="tab" aria-selected="true">Sign in</button>
+            <button class="auth-tab" id="register-tab" type="button" role="tab" aria-selected="false">Create resident account</button>
+          </div>
+          <form id="auth-form" novalidate>
+            <label class="field" id="name-field" hidden>
+              <span>Your name</span><input name="name" autocomplete="name" placeholder="e.g. Aline Uwimana">
+            </label>
+            <label class="field">
+              <span>Email address</span><input name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+            </label>
+            <label class="field" id="phone-field" hidden>
+              <span>Phone <small>Optional</small></span><input name="phone" type="tel" autocomplete="tel" placeholder="+250 …">
+            </label>
+            <label class="field">
+              <span>Password</span><input name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+            </label>
+            <label class="field" id="confirm-field" hidden>
+              <span>Confirm password</span><input name="password_confirmation" type="password" autocomplete="new-password" placeholder="Enter it again">
+            </label>
+            <p id="auth-message" class="form-message" role="alert" aria-live="polite"></p>
+            <button id="auth-submit" class="button button-primary button-wide" type="submit">Sign in <span aria-hidden="true">→</span></button>
+          </form>
+          <p class="auth-note"><span class="lock-icon" aria-hidden="true">⌑</span> Your account role controls the information you can access.</p>
+        </div>
+        <footer class="auth-footer">SWCMS <span>·</span> Kigali collection pilot</footer>
+      </main>
+    </div>
+
+    <div id="app-screen" class="app-shell" hidden>
+      <aside class="sidebar" id="sidebar">
+        <a class="brand brand-light sidebar-brand" href="#overview" aria-label="SWCMS overview">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3.5c-4.5 5.3-8 9.8-8 15a8 8 0 0 0 16 0c0-5.2-3.5-9.7-8-15Z"/><path d="M12.5 20.5c.4 2 1.7 3.1 3.8 3.4"/></svg></span>
+          <span><strong>SWCMS</strong><small>Collection network</small></span>
+        </a>
+        <div class="side-label">WORKSPACE</div>
+        <nav class="main-nav" aria-label="Main navigation">
+          <button class="nav-link is-active" data-section="overview"><span class="nav-icon">⌂</span> Overview</button>
+          <button class="nav-link" data-section="requests"><span class="nav-icon">↗</span> Collection requests</button>
+          <button class="nav-link" data-section="collections"><span class="nav-icon">◷</span> Collections</button>
+          <button class="nav-link" data-section="complaints"><span class="nav-icon">◇</span> Complaints</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="pilot-card"><span class="pilot-icon">⌖</span><div><strong>Kigali pilot</strong><small>Service operations</small></div><span class="pilot-pulse"></span></div>
+          <div class="profile-row"><span class="avatar" id="user-avatar">SW</span><span class="profile-copy"><strong id="user-name">Signed in</strong><small id="user-role">SWCMS member</small></span><button id="logout-button" class="logout-button" type="button" aria-label="Sign out" title="Sign out">↪</button></div>
+        </div>
+      </aside>
+
+      <main class="main-area" id="overview">
+        <header class="topbar">
+          <button id="menu-button" class="menu-button" type="button" aria-label="Open navigation">☰</button>
+          <div class="crumb"><span>Workspace</span><b>/</b><strong id="crumb-title">Overview</strong></div>
+          <div class="topbar-actions"><span class="today-label" id="today-label"></span><button id="refresh-button" class="button button-quiet" type="button"><span class="refresh-icon">↻</span> Refresh</button></div>
+        </header>
+
+        <div class="content-wrap">
+          <section class="page-intro">
+            <div><span class="eyebrow intro-kicker"><span class="live-dot"></span> KIGALI SERVICE NETWORK</span><h1 id="page-title">Collection overview</h1><p id="page-description">A clear view of what’s requested, scheduled, and completed.</p></div>
+            <div class="intro-stamp"><span class="stamp-icon">✳</span><span><strong>Service in motion</strong><small>Keeping the city on schedule</small></span></div>
+          </section>
+
+          <section class="metrics-grid" aria-label="Service summary">
+            <article class="metric-card metric-featured"><div class="metric-top"><span>Collection requests</span><span class="metric-icon icon-leaf">↗</span></div><div class="metric-value" id="metric-requests">—</div><div class="metric-foot"><span class="metric-dot"></span>Requests in your service view</div><div class="metric-spark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+            <article class="metric-card"><div class="metric-top"><span>Collections</span><span class="metric-icon icon-sun">◷</span></div><div class="metric-value" id="metric-collections">—</div><div class="metric-foot">Pickup records logged</div></article>
+            <article class="metric-card"><div class="metric-top"><span>Households</span><span class="metric-icon icon-blue">⌂</span></div><div class="metric-value" id="metric-households">—</div><div class="metric-foot">Households in your service view</div></article>
+            <article class="metric-card"><div class="metric-top"><span>Complaints</span><span class="metric-icon icon-coral">◇</span></div><div class="metric-value" id="metric-complaints">—</div><div class="metric-foot">Items needing attention</div></article>
+          </section>
+
+          <section class="work-grid">
+            <article class="panel request-panel">
+              <div class="panel-heading"><div><span class="eyebrow">SERVICE ACTIVITY</span><h2 id="table-title">Recent collection requests</h2></div><div class="table-tools"><label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Search requests" aria-label="Search requests"></label><select id="status-filter" aria-label="Filter by status"><option value="all">All statuses</option><option value="SUBMITTED">Submitted</option><option value="APPROVED">Approved</option><option value="SCHEDULED">Scheduled</option><option value="IN_PROGRESS">In progress</option><option value="COMPLETED">Completed</option><option value="MISSED">Missed</option></select></div></div>
+              <div class="table-scroll"><table><thead id="table-head"><tr><th>REQUEST</th><th>HOUSEHOLD</th><th>WASTE TYPE</th><th>COLLECTION DATE</th><th>STATUS</th></tr></thead><tbody id="table-body"><tr><td colspan="5"><div class="loading-state"><span class="spinner"></span>Loading service activity…</div></td></tr></tbody></table></div>
+              <div class="panel-foot"><span id="result-count">Loading records</span><span class="secure-label"><i></i> Live API data</span></div>
+            </article>
+            <aside class="side-stack">
+              <article class="panel route-panel"><div class="panel-heading"><div><span class="eyebrow">THE SERVICE LOOP</span><h2>From request to pickup</h2></div><span class="loop-mark">↗</span></div><div class="service-loop"><div class="loop-step"><span class="loop-node node-done">✓</span><div><strong>Request received</strong><small>Resident submits a pickup</small></div></div><span class="loop-connector"></span><div class="loop-step"><span class="loop-node node-current">2</span><div><strong>Team scheduled</strong><small>Provider assigns a route</small></div></div><span class="loop-connector"></span><div class="loop-step"><span class="loop-node node-next">3</span><div><strong>Collection logged</strong><small>Worker records the outcome</small></div></div></div><div class="loop-caption"><span>COORDINATED SERVICE</span><span class="caption-dots">● ● ●</span></div></article>
+              <article class="help-card"><span class="help-spark">✳</span><span class="eyebrow">A BETTER DAILY ROUTINE</span><h2>Every pickup has a place to go.</h2><p>Keep requests, teams, and collection updates together as service moves across the city.</p><a href="/docs" target="_blank" rel="noreferrer">Open API guide <span aria-hidden="true">↗</span></a></article>
+            </aside>
+          </section>
+          <footer class="page-footer"><span>SWCMS <b>·</b> Kigali collection pilot</span><span>Designed for clear handoffs across the service loop</span></footer>
+        </div>
+      </main>
+      <div class="mobile-scrim" id="mobile-scrim"></div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,1350 @@
+{
+  "info": {
+    "name": "SWCMS Production CRUD Verification",
+    "description": "Creates uniquely named temporary API test records, exercises supported CRUD/workflow endpoints, then deletes the test records. One collection record is deleted before its request. Requires admin_email and admin_password in the selected Postman environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "runId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Full CRUD and workflow with cleanup",
+      "item": [
+        {
+          "name": "Login as production admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin login returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); } else { const d = pm.response.json().data; pm.expect(d.user.role.name).to.eql(\"ADMIN\"); pm.collectionVariables.set(\"token\", d.token); pm.collectionVariables.set(\"runId\", pm.variables.replaceIn(\"{{$guid}}\").replace(/-/g, \"\").slice(0, 12)); pm.collectionVariables.set(\"futureDate\", new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10)); pm.collectionVariables.set(\"laterDate\", new Date(Date.now() + 11 * 86400000).toISOString().slice(0, 10)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create test resident user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman CRUD Resident {{runId}}\",\n  \"email\": \"pm-resident-{{runId}}@example.invalid\",\n  \"password\": \"Temporary-CRUD-{{runId}}-2026!\",\n  \"role\": \"RESIDENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create test resident user returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { const d = pm.response.json().data; pm.collectionVariables.set(\"testResidentId\", d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read test resident user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/users/{{testResidentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read test resident user returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Response ID matches testResidentId', () => pm.expect(String(pm.response.json().data.id)).to.eql(pm.collectionVariables.get('testResidentId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update test resident user",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/users/{{testResidentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman CRUD Resident Updated {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update test resident user returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('name is updated', () => pm.expect(pm.response.json().data.name).to.include(\"Updated\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List users returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create test service area",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/service-areas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"province\": \"Kigali City\",\n  \"district\": \"CRUD-{{runId}}\",\n  \"sector\": \"PostmanTest\",\n  \"cell\": \"TestCell\",\n  \"village\": \"TestVillage\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create test service area returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { const d = pm.response.json().data; pm.collectionVariables.set(\"testAreaId\", d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read test service area",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/service-areas/{{testAreaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read test service area returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Response ID matches testAreaId', () => pm.expect(String(pm.response.json().data.id)).to.eql(pm.collectionVariables.get('testAreaId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update test service area",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/service-areas/{{testAreaId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"district\": \"CRUD-Updated-{{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update test service area returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('district is updated', () => pm.expect(pm.response.json().data.district).to.include('CRUD-Updated'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List service areas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/service-areas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List service areas returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create test provider and link service area",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/providers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman CRUD Provider {{runId}}\",\n  \"registration_number\": \"PM-{{runId}}\",\n  \"contact_person\": \"Postman Test\",\n  \"phone\": \"+250780000000\",\n  \"email\": \"pm-provider-{{runId}}@example.invalid\",\n  \"address\": \"Test address\",\n  \"service_area_ids\": [\n    \"{{testAreaId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create test provider and link service area returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { const d = pm.response.json().data; pm.collectionVariables.set(\"testProviderId\", d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read test provider",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/providers/{{testProviderId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read test provider returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Response ID matches testProviderId', () => pm.expect(String(pm.response.json().data.id)).to.eql(pm.collectionVariables.get('testProviderId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update test provider",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/providers/{{testProviderId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman CRUD Provider Updated {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update test provider returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('name is updated', () => pm.expect(pm.response.json().data.name).to.include(\"Updated\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List providers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/providers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List providers returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create collection worker",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman CRUD Worker {{runId}}\",\n  \"email\": \"pm-worker-{{runId}}@example.invalid\",\n  \"password\": \"Temporary-Worker-{{runId}}-2026!\",\n  \"role\": \"COLLECTION_WORKER\",\n  \"provider_id\": \"{{testProviderId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create collection worker returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { const d = pm.response.json().data; pm.collectionVariables.set(\"testWorkerId\", d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create test team with worker",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/teams",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman CRUD Team {{runId}}\",\n  \"code\": \"PM-{{runId}}\",\n  \"provider_id\": \"{{testProviderId}}\",\n  \"member_ids\": [\n    \"{{testWorkerId}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create test team with worker returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { const d = pm.response.json().data; pm.collectionVariables.set(\"testTeamId\", d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read test team",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/teams/{{testTeamId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read test team returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Response ID matches testTeamId', () => pm.expect(String(pm.response.json().data.id)).to.eql(pm.collectionVariables.get('testTeamId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update test team",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/teams/{{testTeamId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman CRUD Team Updated {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update test team returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('name is updated', () => pm.expect(pm.response.json().data.name).to.include(\"Updated\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List teams",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/teams"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List teams returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create test schedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/schedules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider_id\": \"{{testProviderId}}\",\n  \"service_area_id\": \"{{testAreaId}}\",\n  \"collection_team_id\": \"{{testTeamId}}\",\n  \"collection_date\": \"{{futureDate}}\",\n  \"planned_time\": \"09:00\",\n  \"frequency\": \"WEEKLY\",\n  \"instructions\": \"Postman CRUD test {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create test schedule returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { const d = pm.response.json().data; pm.collectionVariables.set(\"testScheduleId\", d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read test schedule",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/schedules/{{testScheduleId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read test schedule returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Response ID matches testScheduleId', () => pm.expect(String(pm.response.json().data.id)).to.eql(pm.collectionVariables.get('testScheduleId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update test schedule",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/schedules/{{testScheduleId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"collection_date\": \"{{laterDate}}\",\n  \"instructions\": \"Updated Postman CRUD test {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update test schedule returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('schedule instructions updated', () => pm.expect(pm.response.json().data.instructions).to.include('Updated Postman CRUD test'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List schedules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/schedules"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List schedules returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create test household",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/households",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_area_id\": \"{{testAreaId}}\",\n  \"user_id\": \"{{testResidentId}}\",\n  \"name\": \"Postman CRUD Household {{runId}}\",\n  \"reference\": \"PM-HH-{{runId}}\",\n  \"physical_address\": \"Postman test address\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create test household returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { const d = pm.response.json().data; pm.collectionVariables.set(\"testHouseholdId\", d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read test household",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/households/{{testHouseholdId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read test household returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Response ID matches testHouseholdId', () => pm.expect(String(pm.response.json().data.id)).to.eql(pm.collectionVariables.get('testHouseholdId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update test household",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/households/{{testHouseholdId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"physical_address\": \"Updated Postman test address\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update test household returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('physical_address is updated', () => pm.expect(pm.response.json().data.physical_address).to.include(\"Updated\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List households",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/households"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List households returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create test collection request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/collection-requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"household_id\": \"{{testHouseholdId}}\",\n  \"preferred_collection_date\": \"{{futureDate}}\",\n  \"waste_category\": \"GENERAL\",\n  \"description\": \"Postman CRUD request {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create test collection request returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { const d = pm.response.json().data; pm.collectionVariables.set(\"testRequestId\", d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read test collection request",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/collection-requests/{{testRequestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read test collection request returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Response ID matches testRequestId', () => pm.expect(String(pm.response.json().data.id)).to.eql(pm.collectionVariables.get('testRequestId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update test collection request",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/collection-requests/{{testRequestId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated Postman CRUD request {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update test collection request returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('description is updated', () => pm.expect(pm.response.json().data.description).to.include(\"Updated\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List collection requests",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/collection-requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List collection requests returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign request to test team and schedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/collection-requests/{{testRequestId}}/assign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"collection_team_id\": \"{{testTeamId}}\",\n  \"schedule_id\": \"{{testScheduleId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Assign request to test team and schedule returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('assignment creates collection record', () => pm.expect(pm.response.json().data.collection.id).to.be.ok);",
+                  "pm.collectionVariables.set('testCollectionId', pm.response.json().data.collection.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read created collection record",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/collections/{{testCollectionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read created collection record returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Response ID matches testCollectionId', () => pm.expect(String(pm.response.json().data.id)).to.eql(pm.collectionVariables.get('testCollectionId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List collection records",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/collections"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List collection records returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update collection progress",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/collections/{{testCollectionId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_PROGRESS\",\n  \"notes\": \"Postman CRUD test in progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update collection progress returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('collection status updated', () => pm.expect(pm.response.json().data.status).to.eql('IN_PROGRESS'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete test collection record",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/collections/{{testCollectionId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete test collection record returns HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create test complaint",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/complaints",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"household_id\": \"{{testHouseholdId}}\",\n  \"collection_request_id\": \"{{testRequestId}}\",\n  \"category\": \"OTHER\",\n  \"description\": \"Postman CRUD complaint {{runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create test complaint returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { const d = pm.response.json().data; pm.collectionVariables.set(\"testComplaintId\", d.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read test complaint",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/complaints/{{testComplaintId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read test complaint returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('Response ID matches testComplaintId', () => pm.expect(String(pm.response.json().data.id)).to.eql(pm.collectionVariables.get('testComplaintId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update complaint workflow status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/complaints/{{testComplaintId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"UNDER_REVIEW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Update complaint workflow status returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('complaint status updated', () => pm.expect(pm.response.json().data.status).to.eql('UNDER_REVIEW'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolve test complaint",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/complaints/{{testComplaintId}}/resolve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolution_notes\": \"Resolved in disposable Postman CRUD test.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Resolve test complaint returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test('complaint resolved', () => pm.expect(pm.response.json().data.status).to.eql('RESOLVED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete test complaint",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/complaints/{{testComplaintId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete test complaint returns HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete test collection request",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/collection-requests/{{testRequestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete test collection request returns HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete test household",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/households/{{testHouseholdId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete test household returns HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete test schedule",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/schedules/{{testScheduleId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete test schedule returns HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete test team",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/teams/{{testTeamId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete test team returns HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete test worker",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/users/{{testWorkerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete test worker returns HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete test provider",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/providers/{{testProviderId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete test provider returns HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete test service area",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/service-areas/{{testAreaId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete test service area returns HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete test resident user",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/users/{{testResidentId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete test resident user returns HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read dashboard report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/reports/dashboard"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read dashboard report returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read collections report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/reports/collections"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read collections report returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read provider report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/reports/providers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read provider report returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read complaints report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "https://smartwaste-production-8c04ef51.up.railway.app/api/v1/reports/complaints"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Read complaints report returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
