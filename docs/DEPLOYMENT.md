@@ -4,7 +4,7 @@ The API is a Node.js 20+ Express service. The Railway project uses its existing 
 
 ## Create the first production administrator
 
-Public registration always creates a `RESIDENT`. To create the first administrator, run the one-time `npm run bootstrap-admin` command in the Railway service console after deploying this version. Set `NODE_ENV=production`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_NAME`, and a unique `BOOTSTRAP_ADMIN_PASSWORD` of at least 12 characters for that command. The script creates a new account only; it refuses to promote or overwrite an existing user and never logs the password. Remove the `BOOTSTRAP_ADMIN_*` variables immediately after the account is created. Do not use the demo seeder in production.
+Public registration always creates a `RESIDENT`. To create the first administrator directly in PostgreSQL, edit the three values in [`scripts/bootstrap-admin.sql`](../scripts/bootstrap-admin.sql) and run it once in the Railway PostgreSQL query console after the schema migration has completed. It uses `pgcrypto` to store a bcrypt-compatible password hash and refuses to promote or overwrite an existing account. Use a unique password and change it after first login. Do not use the demo seeder in production.
 
 ## Configuration
 
